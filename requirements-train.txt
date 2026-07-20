@@ -1,0 +1,12 @@
+# Training deps for scripts/train_sft.py (install on the GPU instance).
+# Versions pinned so the TRL/PEFT/Transformers APIs match the script.
+# Install torch FIRST, matched to the instance's CUDA (Lambda ships CUDA 12.x):
+#   pip install "torch==2.5.1" --index-url https://download.pytorch.org/whl/cu121
+transformers==4.46.3
+trl==0.12.2
+peft==0.13.2
+accelerate==1.1.1
+datasets==3.1.0
+bitsandbytes==0.44.1
+# for merging + GGUF conversion later (optional):
+sentencepiece>=0.2.0

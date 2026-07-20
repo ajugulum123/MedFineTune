@@ -1,0 +1,37 @@
+# third-party skills/rules (own licenses; not part of the training pipeline)
+AdminInputs/
+
+# --- raw / copyrighted source material: never commit ---
+DataMed/*.pdf
+DataMed/*.xlsx
+DataMed/*.docx
+DataMed/*.zip
+DataMed/**/*.pdf
+DataMed/**/*.xlsx
+DataMed/**/*.docx
+DataMed/**/*.mp4
+DataMed/Bates Physical Exam/
+DataMed/Mock Walking Exam/
+DataMed/Preclerkship Practice Exams/
+DataMed/transcripts/
+
+# intermediate parse output (regenerate with parse_datamed.py)
+DataMed/jsonl/
+
+# training artifacts (adapters, checkpoints, merged models)
+DataMed/training/adapter/
+DataMed/training/checkpoint-*/
+merged/
+*.gguf
+
+# NOTE: DataMed/training/train.jsonl + val.jsonl ARE tracked so the instance can
+# clone them. They embed verbatim exam/atlas text, so keep this repo PRIVATE.
+# For a PUBLIC repo, also ignore them and move the data via scp instead:
+#   DataMed/training/*.jsonl
+
+# python
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/

@@ -1,0 +1,80 @@
+# MedFineTune
+
+Fine-tune an open-weights LLM (Qwen2.5-7B-Instruct) into a **medical knowledge
+assistant** from a corpus of medical-school study material — disease/drug tables,
+practice exams, reference texts, and physical-exam video transcripts.
+
+The pipeline turns raw source files into a curated, chat-format SFT dataset and
+trains a QLoRA adapter on a single GPU.
+
+```
+raw sources ──parse──▶ structured + chat JSONL ──prep──▶ train/val split ──train──▶ LoRA adapter
+ (DataMed/)            (DataMed/jsonl/)                 (DataMed/training/)         (HF Hub / GGUF)
+```
+
+> **Note:** the raw `DataMed/` source material (Netter Atlas, NBME exams,
+> textbooks, videos) is copyrighted and is **not** committed. `DataMed/training/`
+> holds the curated JSONL used for training and embeds verbatim source text, so
+> **keep this repository private.**
+
+## Pipeline
+
+### 1. Parse — `scripts/parse_datamed.py`
+Parses every non-mp4 type in `DataMed/` into JSONL under `DataMed/jsonl/`.
+For each source it writes a `.records.jsonl` (canonical structured records) and a
+`.chat.jsonl` (OpenAI/HF chat format), plus combined aggregates.
+
+| Source | Handling |
+|---|---|
+| `.xlsx` disease/drug tables | one record per table row |
+| `.docx` module exams | one record per question (extract-as-is; no fabricated answer) |
+| `.docx` resource list | one record per resource link |
+| NBME `.pdf` exams | one record per item; real `Correct Answer` + explanation captured when present |
+| reference `.pdf` (Netter, Heme chart) | one passage record per page |
+| transcript `.json` | one record per video |
+
+Scanned image-only PDFs (no text layer) and the Flash `.zip` are skipped and
+reported. Run: `python3 scripts/parse_datamed.py`
+
+### 2. Prep — `scripts/prep_training.py`
+Curates the parsed records into a training-ready set for a **knowledge assistant**:
+keeps disease/drug facts, answered NBME items, exam explanations, transcripts;
+drops answerless/weak-signal exams and (by default) Netter label passages;
+deduplicates, filters by length, and writes a stratified `train.jsonl` / `val.jsonl`
+plus `stats.json`. Policy knobs: `--include-netter`, `--include-answerless`,
+`--val-frac`, `--max-chars`. Run: `python3 scripts/prep_training.py`
+
+### 3. Token report — `scripts/token_report.py`
+Tokenizes the split with the target model's chat template and reports the
+length distribution so you can set `max_length` and estimate cost.
+Run: `python3 scripts/token_report.py` (default model Qwen2.5-7B-Instruct).
+Current data: median ~142 tok, p99 ~1335, so `max_length=2048` truncates <1%.
+
+### 4. Train — `scripts/train_sft.py`
+QLoRA SFT of Qwen2.5-7B-Instruct (4-bit, fits a 24 GB GPU). Reads
+`DataMed/training/{train,val}.jsonl`, saves a LoRA adapter, and optionally pushes
+to the HF Hub. See `RUNBOOK.md` for the full Lambda GPU workflow.
+```bash
+python3 scripts/train_sft.py --hub-model-id ajugulum123/qwen2.5-7b-med-assistant --push
+```
+
+## Setup
+```bash
+pip install -r requirements.txt          # parsing (openpyxl, python-docx, PyMuPDF, ...)
+pip install -r requirements-train.txt    # training (transformers, trl, peft, bitsandbytes, ...)
+```
+Parsing runs locally; training runs on a GPU — see **RUNBOOK.md**.
+
+## Dataset at a glance
+~2,485 curated chat examples (~834K Qwen tokens): disease/drug facts (largest
+share), answered NBME items with reasoning, exam explanations, and exam-video
+narration. Regenerate anytime with steps 1–2.
+
+## Layout
+```
+scripts/               parse / prep / token_report / train (+ transcribe, build_jsonl)
+DataMed/training/      train.jsonl, val.jsonl, stats.json   (committed)
+DataMed/               raw sources + jsonl/ intermediates    (gitignored)
+requirements*.txt      parsing / training deps
+RUNBOOK.md             step-by-step Lambda GPU training
+```
