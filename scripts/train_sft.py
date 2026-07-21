@@ -103,7 +103,7 @@ def main() -> int:
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
         warmup_ratio=0.03,
-        max_length=args.max_length,
+        max_seq_length=args.max_length,
         packing=True,                       # pack short table examples for efficiency
         bf16=True,
         gradient_checkpointing=True,
