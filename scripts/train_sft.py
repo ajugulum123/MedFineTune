@@ -112,6 +112,9 @@ def main() -> int:
         output_dir=str(args.output_dir),
         num_train_epochs=args.epochs,
         per_device_train_batch_size=args.batch_size,
+        # Default eval batch is 8; at 2048 tokens x 152k vocab the fp32 eval
+        # logits alone are ~9 GiB, which OOMs a 40 GB card.
+        per_device_eval_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
