@@ -68,6 +68,19 @@ def main() -> int:
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
 
+    # Render conversational examples ({"messages": [...]}) into a single "text"
+    # field with the model's chat template. TRL 0.12.2's packing path expects a
+    # plain text field, so we materialize it here rather than relying on
+    # auto-detection.
+    def _render(example: dict) -> dict:
+        return {
+            "text": tokenizer.apply_chat_template(
+                example["messages"], tokenize=False
+            )
+        }
+
+    ds = ds.map(_render, remove_columns=["messages"])
+
     quant = None
     if not args.no_4bit:
         quant = BitsAndBytesConfig(
@@ -104,6 +117,7 @@ def main() -> int:
         lr_scheduler_type="cosine",
         warmup_ratio=0.03,
         max_seq_length=args.max_length,
+        dataset_text_field="text",          # rendered from messages above
         packing=True,                       # pack short table examples for efficiency
         bf16=True,
         gradient_checkpointing=True,
