@@ -87,6 +87,10 @@ pip install tf-keras
 #     otherwise: "numpy.dtype size changed ... binary incompatibility"
 pip install "numpy<2.0" --force-reinstall
 pip install --force-reinstall pandas pyarrow datasets
+
+# (d) Upgrade jinja2 past Ubuntu's system 3.0.3 —
+#     otherwise: "apply_chat_template requires jinja2>=3.1.0"
+pip install --user --upgrade "jinja2>=3.1.0"
 ```
 
 **Verify the whole chain imports cleanly:**
@@ -107,6 +111,7 @@ You want: no traceback, `torch 2.5.1`, `tv 0.20.1`, `numpy 1.x`, `cuda True`.
 | `operator torchvision::nms does not exist` | torchvision ≠ torch version | `pip install "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/cu121` |
 | `Keras 3 ... not yet supported ... install tf-keras` | Keras 3 preinstalled | `pip install tf-keras` |
 | `numpy.dtype size changed ... binary incompatibility` | NumPy 2 vs packages built for NumPy 1 | `pip install "numpy<2.0" --force-reinstall` then rebuild `pandas pyarrow datasets` |
+| `apply_chat_template requires jinja2>=3.1.0` | Ubuntu system jinja2 is 3.0.3 | `pip install --user --upgrade "jinja2>=3.1.0"` |
 
 ---
 
@@ -183,6 +188,7 @@ pip install "torchvision==0.20.1" --index-url https://download.pytorch.org/whl/c
 pip install tf-keras
 pip install "numpy<2.0" --force-reinstall
 pip install --force-reinstall pandas pyarrow datasets
+pip install --user --upgrade "jinja2>=3.1.0"
 
 # hf login
 huggingface-cli login
