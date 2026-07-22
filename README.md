@@ -71,6 +71,87 @@ After training finishes on the GPU box:
 4. Terminate the instance. The adapter lives on the Hub; the mid-training
    `checkpoint-*` folders are only for resuming and can be discarded.
 
+### 6. Run locally with Ollama (Mac, no GPU)
+
+After training, merge the LoRA adapter into the base model and convert to GGUF on
+the GPU box (see **RUNBOOK.md** step 7). Download `med.gguf` to your Mac **before**
+you terminate the instance — on-demand disk is wiped on terminate. The file is
+~4–8 GB depending on quant; it is gitignored (`*.gguf`).
+
+**Install Ollama** (use the official installer if Homebrew fails on tap trust):
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama --version
+```
+
+On macOS, Ollama runs as a background app; you usually do not need a separate
+`ollama serve` terminal.
+
+**Put the model file in one folder**, e.g. `models/` at the repo root:
+
+```bash
+mkdir -p models
+mv ~/Downloads/med.gguf models/
+cd models
+```
+
+**Create a `Modelfile`** next to `med.gguf`:
+
+```
+FROM ./med.gguf
+
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}
+{{ end }}<|im_start|>user
+{{ .Prompt }}
+<|im_start|>assistant
+"""
+PARAMETER stop ""
+SYSTEM "You are a medical knowledge assistant trained on medical school study material."
+```
+
+Or create it from the shell:
+
+```bash
+cat > Modelfile <<'EOF'
+FROM ./med.gguf
+
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}
+{{ end }}<|im_start|>user
+{{ .Prompt }}
+<|im_start|>assistant
+"""
+PARAMETER stop ""
+SYSTEM "You are a medical knowledge assistant trained on medical school study material."
+EOF
+```
+
+**Register the model and chat:**
+
+```bash
+ollama create med-assistant -f Modelfile
+ollama run med-assistant
+```
+
+Example prompts (topics covered by the training data):
+
+- `Describe methotrexate: use, MOA, and side effects.`
+- `What are the ABCDE criteria for assessing moles?`
+- `Explain how to examine the cranial nerves.`
+
+Exit the chat with `/bye` or `Ctrl+D`.
+
+**Notes**
+
+- First reply can take 30–60 seconds while the model loads into RAM.
+- The Hugging Face repo page snippet (`AutoModel.from_pretrained(...)`) does **not**
+  run chat inference; it loads weights only. Use Ollama or the Python snippet in
+  **RUNBOOK.md** step 6 on a GPU.
+- To rebuild after retraining: merge → convert → download a new `med.gguf`, then
+  `ollama create med-assistant -f Modelfile` again (same name overwrites).
+
 ## Setup
 ```bash
 pip install -r requirements.txt          # parsing (openpyxl, python-docx, PyMuPDF, ...)
@@ -90,6 +171,7 @@ scripts/               parse / prep / token_report / train (+ transcribe, build_
 DataMed/training/      train.jsonl, val.jsonl, stats.json   (committed)
 DataMed/               raw sources + jsonl/ intermediates    (gitignored)
 requirements*.txt      parsing / training deps
-RUNBOOK.md             step-by-step Lambda GPU training
+RUNBOOK.md             step-by-step Lambda GPU training + merge to GGUF
 GPU_PLAYBOOK.md        exact clone-to-train commands + stock-image fixes
+models/                local folder for med.gguf + Modelfile (gitignored)
 ```
