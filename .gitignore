@@ -24,10 +24,10 @@ DataMed/training/checkpoint-*/
 merged/
 *.gguf
 
-# NOTE: DataMed/training/train.jsonl + val.jsonl ARE tracked so the instance can
-# clone them. They embed verbatim exam/atlas text, so keep this repo PRIVATE.
-# For a PUBLIC repo, also ignore them and move the data via scp instead:
-#   DataMed/training/*.jsonl
+# curated training data embeds verbatim exam/atlas text: never commit.
+# Copy it to the training instance with scp (see RUNBOOK.md).
+DataMed/training/*.jsonl
+DataMed/training/stats.json
 
 # python
 __pycache__/

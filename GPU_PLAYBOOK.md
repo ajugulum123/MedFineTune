@@ -52,6 +52,8 @@ cd MedFineTune
 
 ```bash
 cd ~/MedFineTune
+# the training data is not in git: from your Mac, copy it over first
+#   scp DataMed/training/{train,val}.jsonl DataMed/training/stats.json <box>:~/MedFineTune/DataMed/training/
 ls DataMed/training/      # expect: train.jsonl  val.jsonl  stats.json
 nvidia-smi                # confirm the GPU is visible and idle (~0 MiB used)
 ```
@@ -217,6 +219,9 @@ Then:
 # clone
 git clone https://YOUR_TOKEN@github.com/ajugulum123/MedFineTune.git
 cd MedFineTune
+
+# copy the training data over from your Mac (not in git)
+# scp DataMed/training/{train,val}.jsonl DataMed/training/stats.json <box>:~/MedFineTune/DataMed/training/
 
 # confirm
 ls DataMed/training/ && nvidia-smi

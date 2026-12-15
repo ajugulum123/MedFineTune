@@ -13,10 +13,10 @@ raw sources --parse--> structured + chat JSONL --prep--> train/val split --train
 ```
 
 > **Note:** the raw `DataMed/` source material (Netter Atlas, NBME exams,
-> textbooks, videos) is copyrighted and is **not** committed. `DataMed/training/`
-> holds the curated JSONL used for training and embeds verbatim source text, so
-> **keep this repository private.** The same goes for the Hugging Face model
-> repo: the trainer creates it with default (public) visibility on the first
+> textbooks, videos) is copyrighted and is **not** committed. Neither is the
+> curated training JSONL in `DataMed/training/`, which embeds verbatim source
+> text: generate it locally and copy it to the training box with `scp` (see
+> `RUNBOOK.md`). Keep the Hugging Face model repo private too: the trainer creates it with default (public) visibility on the first
 > push, so switch it to private right after training.
 
 ## Pipeline
